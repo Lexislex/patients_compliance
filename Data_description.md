@@ -3,19 +3,18 @@
 ## Общая схема данных
 
 ```mermaid
-graph LR
-    A[prescription_orders] --> B[prescriptions];
-    B --> C[dispensations];
-    D[drug_regimen] --> A;
-    D --> B;
-    D --> C;
-    
-    A -- prescription_id --> B;
-    B -- prescription_id --> C;
-    D -- drug_id --> A;
-    D -- drug_id --> B;
-    D -- drug_id --> C;
+graph
+    A[prescription_orders] -->|order_id| B[prescriptions];
+    B -->|prescription_id| C[dispensations];
+    D[drug_regimen] -->|drug_id| A;
+    D -->|drug_id| B;
+    D -->|drug_id| C;
 ```
+
+**Связи между таблицами:**
+- `prescription_orders` (1) ➔ (M) `prescriptions`: одно назначение может привести к нескольким рецептам
+- `prescriptions` (1) ➔ (M) `dispensations`: один рецепт может быть выдан частями (несколько раз)
+- `drug_regimen` содержит справочную информацию о препаратах
 
 ## 1. Справочник препаратов (drug_regimen.csv)
 
@@ -54,13 +53,14 @@ DRG003;Дабигатран;капсула;150 мг;2;2
 | **frequency_per_day** | integer | ✓ | Кратность приема в сутки | `2` |
 | **treatment_duration_days** | integer | ✓ | Планируемая длительность терапии в днях | `30` |
 | **instructions** | string | ✓ | Особые инструкции по приему | `Принимать постоянно` |
-| **prescription_id** | string | ✓ | Связанный идентификатор рецепта | `RX001` |
 
 **Пример данных:**
 ```csv
-order_id;patient_id;drug_id;order_date;dose_mg;frequency_per_day;treatment_duration_days;instructions;prescription_id
-ORD001;PT001;DRG001;2023-01-15;5;2;30;Принимать постоянно;RX001
+order_id;patient_id;drug_id;order_date;dose_mg;frequency_per_day;treatment_duration_days;instructions
+ORD001;PT001;DRG001;2023-01-15;5;2;30;Принимать постоянно
 ```
+
+**Примечание:** На основании одного назначения (order) врач может выписать несколько рецептов (prescriptions) в разное время, например, ежемесячно в течение длительной терапии.
 
 ---
 

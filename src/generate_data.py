@@ -72,45 +72,44 @@ def generate_patient_therapy(patient_id, start_date, adherence_profile, num_peri
     rx_counter = 0
     dsp_counter = 0
 
-    current_date = start_date
+    # Создаем долгосрочные назначения (обычно 1-2 на весь период)
+    for drug in selected_drugs:
+        order_counter += 1
+        order_id = f"ORD{patient_id[2:]}{order_counter:03d}"
 
-    for period in range(num_periods):
-        # Проверяем, продолжает ли пациент терапию
-        if period > 0 and random.random() > profile['continuation_probability']:
-            break
+        dose_mg = float(drug['strength'].split()[0])
+        instructions_options = ['Принимать постоянно', 'Принимать утром', 'Принимать вечером', 'Принимать после еды']
+        instructions = random.choice(instructions_options)
 
-        for drug in selected_drugs:
-            order_counter += 1
+        # Создаем одно назначение на длительный период (например, 6 месяцев)
+        order = {
+            'order_id': order_id,
+            'patient_id': patient_id,
+            'drug_id': drug['drug_id'],
+            'order_date': start_date.strftime('%Y-%m-%d'),
+            'dose_mg': dose_mg,
+            'frequency_per_day': drug['units_per_day'],
+            'treatment_duration_days': 180,  # 6 месяцев
+            'instructions': instructions
+        }
+        orders.append(order)
+
+        # На основании одного назначения создаем несколько рецептов (ежемесячно)
+        current_date = start_date
+
+        for period in range(num_periods):
+            # Проверяем, продолжает ли пациент терапию
+            if period > 0 and random.random() > profile['continuation_probability']:
+                break
+
             rx_counter += 1
-
-            order_id = f"ORD{patient_id[2:]}{order_counter:03d}"
             prescription_id = f"RX{patient_id[2:]}{rx_counter:03d}"
 
-            # Длительность назначения (обычно 30 дней)
-            treatment_duration = 30
-            quantity_units = treatment_duration * drug['units_per_day']
+            # Длительность рецепта (обычно 30 дней)
+            prescription_duration = 30
+            quantity_units = prescription_duration * drug['units_per_day']
 
-            dose_mg = float(drug['strength'].split()[0])
-
-            # Инструкции
-            instructions_options = ['Принимать постоянно', 'Принимать утром', 'Принимать вечером', 'Принимать после еды']
-            instructions = random.choice(instructions_options)
-
-            # Создаем назначение
-            order = {
-                'order_id': order_id,
-                'patient_id': patient_id,
-                'drug_id': drug['drug_id'],
-                'order_date': current_date.strftime('%Y-%m-%d'),
-                'dose_mg': dose_mg,
-                'frequency_per_day': drug['units_per_day'],
-                'treatment_duration_days': treatment_duration,
-                'instructions': instructions,
-                'prescription_id': prescription_id
-            }
-            orders.append(order)
-
-            # Создаем рецепт
+            # Создаем рецепт на основании назначения
             prescription = {
                 'patient_id': patient_id,
                 'prescription_id': prescription_id,
@@ -118,7 +117,7 @@ def generate_patient_therapy(patient_id, start_date, adherence_profile, num_peri
                 'prescription_date': current_date.strftime('%Y-%m-%d'),
                 'quantity_prescribed': quantity_units,
                 'dose_mg': dose_mg,
-                'order_id': order_id
+                'order_id': order_id  # Связь с назначением
             }
             prescriptions.append(prescription)
 
@@ -153,8 +152,8 @@ def generate_patient_therapy(patient_id, start_date, adherence_profile, num_peri
                 }
                 dispensations.append(dispensation)
 
-        # Переходим к следующему периоду (обычно через месяц)
-        current_date += timedelta(days=30)
+            # Переходим к следующему периоду (обычно через месяц)
+            current_date += timedelta(days=30)
 
     return orders, prescriptions, dispensations
 
@@ -233,8 +232,17 @@ def save_datasets(output_dir='../data'):
     print("\n=== Статистика по приверженности ===")
 
     # Подсчет PDC для быстрой проверки
-    df_full = df_dispensations.merge(df_orders[['prescription_id', 'frequency_per_day', 'patient_id']],
-                                      on='prescription_id', how='left')
+    # Сначала объединяем dispensations с prescriptions, затем с orders
+    df_full = df_dispensations.merge(
+        df_prescriptions[['prescription_id', 'order_id', 'patient_id']],
+        on='prescription_id',
+        how='left'
+    ).merge(
+        df_orders[['order_id', 'frequency_per_day']],
+        on='order_id',
+        how='left'
+    )
+
     df_full['days_covered'] = df_full['quantity_dispensed'] / df_full['frequency_per_day']
 
     patient_stats = df_full.groupby('patient_id_x').agg({
@@ -245,6 +253,9 @@ def save_datasets(output_dir='../data'):
 
     print(f"Среднее количество выдач на пациента: {patient_stats['num_dispensations'].mean():.1f}")
     print(f"Средняя длительность покрытия: {patient_stats['total_days_covered'].mean():.1f} дней")
+    print(f"\nНазначений (orders): {len(df_orders)}")
+    print(f"Рецептов (prescriptions): {len(df_prescriptions)}")
+    print(f"Среднее рецептов на назначение: {len(df_prescriptions) / len(df_orders):.1f}")
 
 
 if __name__ == '__main__':

@@ -1,13 +1,32 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
 *.class
 .venv/
+venv/
+ENV/
+env/
 *.egg-info/
+*.egg
+.Python
+build/
+dist/
+*.manifest
+*.spec
+
+# Poetry
+# Закомментируйте следующую строку, если хотите зафиксировать точные версии
+# poetry.lock
 
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Jupyter generated reports (раскомментируйте если не хотите коммитить HTML отчеты)
+# notebooks/*.html
 
 # Data
 data/raw/*
@@ -22,3 +41,26 @@ data/processed/*
 # IDE
 .vscode/
 .idea/
+*.iml
+*.code-workspace
+
+# OS specific
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Coverage
+htmlcov/
+.coverage
+.pytest_cache/
+.mypy_cache/
+
+# Temporary files
+*.tmp
+*.temp
